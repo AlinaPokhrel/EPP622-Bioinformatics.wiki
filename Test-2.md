@@ -3,6 +3,9 @@
 mkdir apokhrel
 ```
 ### 2. Create a new directory inside my 'apokhrel' directory for fastqc
+`FastQC` is a quality control tool for raw sequencing data generated from high throughput sequencing pipelines. It provides an overview of basic quality control metrices.
+***
+
 ```
 mkdir 1_fastqc
 ```
@@ -30,6 +33,9 @@ scp apokhrel@sphinx.ag.utk.edu:/pickett_sphinx/teaching/EPP622_2024/test2/analys
 I have attached the top screenshot for one of the output files.  
 <img width="1512" alt="Screenshot 2024-10-01 at 12 55 23 AM" src="https://github.com/user-attachments/assets/2b36d852-60eb-4076-911a-851b2355df16">
 ### 5. Run `skewer` for trimming the fastq files
+`Skewer` is an adapter trimmer for NGS data.
+***
+
 Create softlink to the raw fastq files
 ```
 ln -s /pickett_sphinx/teaching/EPP622_2024/test2/raw_data . 
@@ -65,7 +71,7 @@ done
 ``` 
 scp apokhrel@sphinx.ag.utk.edu:/pickett_sphinx/teaching/EPP622_2024/test2/analysis/apokhrel/1_fastqc/\*trimmed_fastqc.html /users/alinapokhrel/desktop
 ```
-### 8. BWA alignment
+### 8. BWA alignment- Burrows-Wheeler Aligner (BWA) is a software package that aligns short DNA/RNA sequences to a longer reference genome. 
 Create a new directory for BWA
 ```
 mkdir 3_bwa
@@ -162,6 +168,52 @@ Make a new directory for combined vcfs
 mkdir 5_gatk_vcfcombine
 cd 5_gatk_vcfcombine
 ```
-Symbolically link the reference genome and all the gvcf files to the new directory
+Symbolically link the reference genome to the new directory
 ```
-ln -s $(readlink -e ../4_gatk/solenopsis_invicta_genome.*) .
+ln -s $(readlink -e ../4_gatk/solenopsis_invicta_genome.*) . 
+```
+Combine all gvcf files
+Create the sample list of all four samples first
+```
+ls *.g.vcf > sample.list
+```
+Run CombineGVCFs
+```
+/pickett_shared/software/gatk-4.2.6.1/gatk \
+	CombineGVCFs \
+	-R solenopsis_invicta_genome.fa.gz \
+	--variant sample.list \
+	-O solenopsis_combined.g.vcf
+```
+### 11. Perform GATK variant filtration to filter out the variant sites that may not be real
+Make a new directory
+```
+mkdir 6_variantfilter
+cd 6_variantfilter
+```
+Link the reference genome and the combined vcf
+```
+ln -s $(readlink -e ../5_gatk_vcfcombine/solenopsis_invicta_genome*) . #references
+ln -s $(readlink -e ../5_gatk_vcfcombine/solenopsis_combined.g.vcf*) .
+```
+Run `GATk variant filtreation` to filter the SNPs and INDELs. This tool marks the sites that do not pass (does not remove them)
+```
+/pickett_shared/software/gatk-4.2.6.1/gatk \
+	VariantFiltration \
+	-R solenopsis_invicta_genome.fa.gz  \
+	-V solenopsis_combined.g.vcf \
+	-O solenopsis_combined.GATKfilters.vcf \
+	--filter-name "QD_filter" --filter-expression "QD < 2.0" \
+	--filter-name "FS_filter" --filter-expression "FS > 60.0" \
+	--filter-name "MQ_filter" --filter-expression "MQ < 40.0" \
+	--filter-name "SOR_filter" --filter-expression "SOR > 4.0" \
+	--filter-name "MQRankSum" --filter-expression "MQRankSum < -12.5" \
+	--filter-name "ReadPosRankSum" --filter-expression "ReadPosRankSum < -8.0"
+```
+Use `bcftools` to see the sites that passed the filtration
+```
+spack load bcftools
+bcftools stats -f "PASS,." solenopsis_combined.GATKfilters.vcf > solenopsis_combined.GATKfilters.vcf.stats.txt
+```
+
+
