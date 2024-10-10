@@ -71,7 +71,10 @@ done
 ``` 
 scp apokhrel@sphinx.ag.utk.edu:/pickett_sphinx/teaching/EPP622_2024/test2/analysis/apokhrel/1_fastqc/\*trimmed_fastqc.html /users/alinapokhrel/desktop
 ```
-### 8. BWA alignment- Burrows-Wheeler Aligner (BWA) is a software package that aligns short DNA/RNA sequences to a longer reference genome. 
+### 8. BWA alignment
+`Burrows-Wheeler Aligner (BWA)` is a software package that aligns short DNA/RNA sequences to a longer reference genome. 
+***
+
 Create a new directory for BWA
 ```
 mkdir 3_bwa
@@ -116,8 +119,16 @@ for f in *_sorted.bam; do
     samtools flagstat "$f" > "${f%.bam}.stats"
 done
 ```
-### 9. Run `GATK` for variant calling
-Add read groups (RG) information and Index the sorted bam files with read groups
+### 9. Run `GATK` for variant calling 
+`Genome Analysis Toolkit (GATK)` is a software package used to analyse NGS data for various genomic studies including identifying variants.
+***
+
+Make a new directory for GATk
+```
+mkdir 4_gatk
+cd 4_gatk
+```
+At first, add read groups (RG) information and Index the sorted bam files with read groups
 ```
 spack load openjdk@11.0.8_10
 spack load samtools@1.15.1
@@ -149,8 +160,8 @@ SAMPLENAME=$(basename "$BAM" | sed 's/_sorted.RG.bam$//')
 	-L NC_052664.1
 done
 ```
-### 10. Generate gvcf file and combine them 
-Generate gvcf files for all four samples
+Generate a GVCF file for all four samples with `HaplotypeCaller`.
+
 ```
 for BAM in *_sorted.RG.bam; do
 SAMPLENAME=$(basename "$BAM" | sed 's/_sorted.RG.bam$//')
@@ -163,14 +174,17 @@ SAMPLENAME=$(basename "$BAM" | sed 's/_sorted.RG.bam$//')
 	-ERC GVCF
 done
 ```
-Make a new directory for combined vcfs
+
+### 10. Combine gvcf files
+Make a new directory for gvcf
 ```
 mkdir 5_gatk_vcfcombine
 cd 5_gatk_vcfcombine
 ```
-Symbolically link the reference genome to the new directory
+link the reference genome and gvcf files
 ```
-ln -s $(readlink -e ../4_gatk/solenopsis_invicta_genome.*) . 
+ln -s $(readlink -e ../4_gatk/solenopsis_invicta_genome.*) . #reference
+ln -s /pickett_sphinx/teaching/EPP622_2024/test/analysis/apokhrel/4_gatk/*.g.vcf . #gvcffiles
 ```
 Combine all gvcf files
 Create the sample list of all four samples first
