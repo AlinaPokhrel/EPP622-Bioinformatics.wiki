@@ -17,6 +17,7 @@ Download `conda`
 wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh
 bash Miniconda3-latest-Linux-x86_64.sh
 ```
+### Flye
 Install `Flye` using `conda`
 ***
 
@@ -28,9 +29,24 @@ Create a screen and run `Flye` and save the results in 'Assembly_results'
 screen -s assembly
 flye --nano-raw microcitrus_australasica_nanopore.4.fastq --out-dir ./Assembly_results --genome-size 330m --threads 8
 ```
-
-
-Compleasm 
+### BBmap
+BBMap: Short read aligner for DNA and RNA-seq data
+***
+Install and run `BBmap`
+```
+conda init
+conda create -n bbmap bioconda::bbmap
+conda activate bbmap
+stats.sh assembly.fasta > BBmap.stats
+```
+### Compleasm 
+Compleasm is a tool that assesses the completeness of genome assemblies. It's a reimplementation of BUSCO, but is faster and more accurate
+***
+Install `compleasm`
+```
+conda create -n compleasm bioconda::compleasm
+```
+Run the sript for `compleasm`
 ```
 #!/bin/bash
 #SBATCH -J compleasm
@@ -53,7 +69,7 @@ compleasm \
                 -t 10 \
                 -l viridiplantae_odb10
 ```
-Results
+Compleasm Results
 ## lineage: viridiplantae_odb10
 S:11.29%, 48
 D:0.24%, 1
