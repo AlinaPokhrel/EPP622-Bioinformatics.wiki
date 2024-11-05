@@ -69,8 +69,8 @@ compleasm \
                 -t 10 \
                 -l viridiplantae_odb10
 ```
-Compleasm Results
-## lineage: viridiplantae_odb10
+### Compleasm Results
+lineage: viridiplantae_odb10
 S:11.29%, 48
 D:0.24%, 1
 F:1.18%, 5
