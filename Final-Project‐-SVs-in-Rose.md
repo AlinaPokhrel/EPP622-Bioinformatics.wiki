@@ -58,10 +58,20 @@ Fastplong
 fastplong -w 16 -i ERR11512316.fastq -o Trytrimmed_ERR11512316.fastq -a adapters.fasta
 ```
 `adapters.fasta` is the fasta file containing the list of different adapters sequences to trim 
+```
+>Illumina Universal Adapter
+AGATCGGAAGAG
+>Illumina Small RNA 3' Adapter
+TGGAATTCTCGG
+>Illumina Small RNA 5' Adapter
+GATCGTCGGACT
+>Nextera Transposase Sequence
+CTGTCTCTTATA
+```
 
 ### Indexing the reference genome
 ```
-minimap2 -t 4 -d Rosachinensis_refgenome.mmi Rosachinensis_refgenome.fasta
+minimap2 -t 4 -d GCF_002994745.2_RchiOBHm-V2_genomic.fna.mmi  GCF_002994745.2_RchiOBHm-V2_genomic.fna
 ```
 ### Run minimap2
 ```
@@ -78,12 +88,26 @@ eval "$(conda shell.bash hook)"
 conda activate minimap2
 minimap2 -ax map-hifi -t 47 GCF_002994745.2_RchiOBHm-V2_genomic.fna.mmi Trytrimmed_ERR11512316.fastq > Trytrimmed_ERR11512316.sam
 ```
+### Run `samtools` for getting the stats from mapping
+```
+#!/bin/bash
+#SBATCH -J samtools
+#SBATCH --nodes=1
+#SBATCH --cpus-per-task=7
+#SBATCH -A ISAAC-UTK0318
+#SBATCH -p short
+#SBATCH -q short
+#SBATCH -t 00:30:00
+#SBATCH --mem=28G
+#SBATCH --mail-type=END
 
-
-
-/lustre/isaac/proj/UTK0318/analysis/apokhrel/FinalProject/extracted_files/ncbi_dataset/data/GCF_002994745.2
-samtools flagstat ERR13660022_RCan.sam > ERR13660022_RCan.stats
-samtools index -@ 6 ERR13660022_RCan.bam
+module load samtools
+samtools sort -m 4G -@ 6 -o Trytrimmed_ERR11512316.bam Trytrimmed_ERR11512316.sam
+samtools flagstat Trytrimmed_ERR11512316.bam > Trytrimmed_ERR11512316.stats
+```
+### Index the sorted bam file and run `CuteSV` for SV calling
+```
+samtools index -@ 6 Trytrimmed_ERR11512316.bam
 #!/bin/bash
 #SBATCH -J cutesv 
 #SBATCH --nodes=1
@@ -109,94 +133,40 @@ GCF_002994745.2_RchiOBHm-V2_genomic.fna \
 Trytrimmed_ERR11512316.vcf \
 ./cuteSV_tmp1
 ```
-
-12810750 ERR13660022_RCan.sam
-
-SURVIVOR stats ERR11512316_RR.vcf -1 -1 -1 ERR11512316_RR.vcf.stats
-
+### `SURVIVOR` for getting the stats from vcf file
+```
+SURVIVOR stats Trytrimmed_ERR11512316.vcf -1 -1 -1 Trytrimmed_ERR11512316.vcf.stats
+### `Samtools` for generating plot for a specific deletion event in both the Rosa spp.
+```
+time samplot plot \
+    -n R.rugosa R.canina \
+    -b Trytrimmed_ERR11512316.bam \ #bam file for Rosa rugosa
+      Trytrimmed_ERR13660022.bam \ #bam file for Rosa canina
+    -o 4_R.rugosa_R.canina.png \
+    -c NC_037089.1 \ #chromosome ID
+    -s 48219514 \ #starting position of deletion
+    -e 48313660 \ #ending position of deletion
+    -t DEL
+```
+### Extract disease resistance genes from the gff3 annotation file of the reference genome
+``` 
 grep -i "disease resistance protein" GCF_002994745.2_RchiOBHm-V2_genomic.gff > disease_resistance.gff
-
-
-
->Illumina Universal Adapter
-AGATCGGAAGAG
->Illumina Small RNA 3' Adapter
-TGGAATTCTCGG
->Illumina Small RNA 5' Adapter
-GATCGTCGGACT
->Nextera Transposase Sequence
-CTGTCTCTTATA
-
-
-
-
-
-fastplong -w 16 -i SRR6902063.fastq -o Trytrimmed_SRR6902063.fastq -a adapters.fasta
-
-#!/bin/bash
-#SBATCH -J samtools
-#SBATCH --nodes=1
-#SBATCH --cpus-per-task=7
-#SBATCH -A ISAAC-UTK0318
-#SBATCH -p short
-#SBATCH -q short
-#SBATCH -t 00:30:00
-#SBATCH --mem=28G
-#SBATCH --mail-type=END
-
-module load samtools
-samtools sort -m 4G -@ 6 -o ERR13660022_RCan.bam ERR13660022_RCan.sam
-samtools flagstat CherBrave_Run1.bam > CherBrave_Run1.stats
-
-samtools index -@ 6 Trytrimmed_ERR11512316.bam
-
-#!/bin/bash
-#SBATCH -J cutesv 
-#SBATCH --nodes=1
-#SBATCH --cpus-per-task=11
-#SBATCH -A ISAAC-UTK0318
-#SBATCH -p short
-#SBATCH -q short
-#SBATCH -t 01:00:00
-
-eval "$(conda shell.bash hook)"
-conda activate cutesv 
-# Create output directory if it doesn't exist
-mkdir -p cuteSV_tmp
-
-cuteSV \
---max_cluster_bias_INS 1000 \
---diff_ratio_merging_INS 0.9 \
---max_cluster_bias_DEL 1000 \
---diff_ratio_merging_DEL 0.5 \
---threads 10 \
---genotype \
-Trytrimmed_ERR13660022.bam \
-GCF_002994745.2_RchiOBHm-V2_genomic.fna \
-Trytrimmed_ERR13660022.vcf \
-./cuteSV_tmp
-
-bcftools query -f '%CHROM\t%POS\t%END\n' Trytrimmed_ERR11512316.vcf > Trytrimmed_ERR11512316.bed
-
-bedtools intersect -a Trytrimmed_ERR11512316.bed -b newdisease_resistance.bed -wa -wb > Trytrimmed_ERR11512316.overlap.bed
-
+Change the gff3 disease resistance file to bed format
+```
 cut -f 4,5,9 disease_resistance.gff > disease_resistance.bed
+```
+### Change the vcf file containing SVs to bed file using `bcftools` before overlapping
+```
+bcftools query -f '%CHROM\t%POS\t%END\n' Trytrimmed_ERR11512316.vcf > Trytrimmed_ERR11512316.bed
+```
+### `Bedtools` for generating the overlaps
+```
+bedtools intersect -a Trytrimmed_ERR11512316.bed -b disease_resistance.bed -wa -wb > Trytrimmed_ERR11512316.overlap.bed
 
-bedtools intersect -a Trytrimmed_ERR11512316_with_ID.bed -b newresistance_genes.bed -wa -wb > overlap_with_ID.bed
 
-./SURVIVOR stats /lustre/isaac/proj/UTK0318/analysis/apokhrel/FinalProject/Trytrimmed_ERR11512316.vcf -1 -1 -1 Trytrimmed_ERR11512316.vcf.stats
 
-For second file:
-module load samtools
-samtools sort -m 4G -@ 6 -o Trytrimmed_ERR13660022.bam Trytrimmed_ERR13660022.sam
-samtools flagstat Trytrimmed_ERR13660022.bam > Trytrimmed_ERR13660022.bam.stats
-samtools index -@ 6 Trytrimmed_ERR13660022.bam
 
-bcftools query -f '%CHROM\t%POS\t%END\n' Trytrimmed_ERR13660022.vcf > Trytrimmed_ERR13660022.bed
 
-bedtools intersect -a Trytrimmed_ERR13660022.bed -b newdisease_resistance.bed -wa -wb > Trytrimmed_ERR13660022.overlap.bed
-
-bedtools intersect -a Trytrimmed_ERR13660022.bed -b newdisease_resistance.bed -wa -wb > Trytrimmed_ERR13660022.overlap.bed
 
 samplot
 samplot vcf \
@@ -208,49 +178,9 @@ samplot vcf \
     --important_regions newdisease_resistance.bed\
     -b Trytrimmed_ERR13660022_RG.bam > Trytrimmed_ERR13660022.samplot_commands.sh
 
+Command for generating files containing unique genes in the disease resistance gene file
 
-/pickett_shared/software/gatk-4.2.6.1/gatk \
-	picard AddOrReplaceReadGroups \
-	I=Trytrimmed_ERR13660022.bam \
-    O=Trytrimmed_ERR13660022_RG.bam \
-	RGSM=ERR13660022 \
-	RGLB=ERR13660022 \
-	RGPL=PACBIO \
-	RGPU=ERR13660022
-
-picard AddOrReplaceReadGroups \
-    I=Trytrimmed_ERR13660022.bam \
-    O=Trytrimmed_ERR13660022_RG.bam \
-    --RGSM ERR13660022 \
-	--RGLB ERR13660022 \
-	--RGPL PACBIO \
-	--RGPU ERR13660022
-
-
-time samplot plot \
-    -n R.rugosa R.canina \
-    -b Trytrimmed_ERR11512316.bam \
-      Trytrimmed_ERR13660022.bam \
-    -o 4_R.rugosa_R.canina.png \
-    -c NC_037089.1 \
-    -s 48219514 \
-    -e 48313660 \
-    -t DEL
-
-awk -F';' '{ 
-    for (i=1; i<=NF; i++) { 
-        if ($i ~ /ID=/ || $i ~ /gene=/ || $i ~ /product=/) { 
-            printf "%s;", $i 
-        } 
-    } 
-    printf "\n" 
-}' newdisease_resistance.bed > Finaldisease_resistance.bed
-
-grep "gene=" Finaldisease_resistance.bed | sed 's/.*gene=\([^;]*\).*/\1/' | sort | uniq -d
-
-awk '$5 == "DEL" {count++} END {print count}' Trytrimmed_ERR13660022.overlap.bed
-
-awk -F'\t' '{print $4}' Finaldisease_resistance.bed | cut -d'=' -f2 | sort | uniq | wc -l
-
+```
 awk -F'\t' '{print $4}' Finaldisease_resistance.bed | grep -oP 'gene=\K[^;]+' | sort | uniq > unique_genes.txt
+```
 
