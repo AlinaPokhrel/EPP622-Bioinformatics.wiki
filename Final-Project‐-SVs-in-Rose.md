@@ -136,6 +136,7 @@ Trytrimmed_ERR11512316.vcf \
 ### `SURVIVOR` for getting the stats from vcf file
 ```
 SURVIVOR stats Trytrimmed_ERR11512316.vcf -1 -1 -1 Trytrimmed_ERR11512316.vcf.stats
+```
 ### `Samtools` for generating plot for a specific deletion event in both the Rosa spp.
 ```
 time samplot plot \
@@ -151,6 +152,7 @@ time samplot plot \
 ### Extract disease resistance genes from the gff3 annotation file of the reference genome
 ``` 
 grep -i "disease resistance protein" GCF_002994745.2_RchiOBHm-V2_genomic.gff > disease_resistance.gff
+```
 Change the gff3 disease resistance file to bed format
 ```
 cut -f 4,5,9 disease_resistance.gff > disease_resistance.bed
@@ -162,22 +164,7 @@ bcftools query -f '%CHROM\t%POS\t%END\n' Trytrimmed_ERR11512316.vcf > Trytrimmed
 ### `Bedtools` for generating the overlaps
 ```
 bedtools intersect -a Trytrimmed_ERR11512316.bed -b disease_resistance.bed -wa -wb > Trytrimmed_ERR11512316.overlap.bed
-
-
-
-
-
-
-samplot
-samplot vcf \
-    --filter "SVTYPE == 'DEL' & SU >= 8" \
-    --filter "SVTYPE == 'INV' & SU >= 5" \
-    --vcf Trytrimmed_ERR13660022.vcf\
-    -d Samplot_test/\
-    -O png\
-    --important_regions newdisease_resistance.bed\
-    -b Trytrimmed_ERR13660022_RG.bam > Trytrimmed_ERR13660022.samplot_commands.sh
-
+```
 Command for generating files containing unique genes in the disease resistance gene file
 
 ```
