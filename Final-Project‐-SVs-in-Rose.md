@@ -1,5 +1,5 @@
 ### Worked in ISAAC
-### Install all dependencies needed in the process of Structural variants analysis
+### Install all necessary packages needed in the process of Structural variants analysis
 ```
 conda install -c bioconda fastqc
 conda install -c bioconda fastplong
@@ -44,7 +44,10 @@ prefetch SRR13856758 & fasterq-dump SRR13856758 #Rosa moschata
 ```
 fastqc ERR11512316.fastq
 ```
-Fastplong
+**Fastplong**
+Fastplong is especially used for processing long-reads data (nanopore, PacBio, cyclone etc.), (https://github.com/OpenGene/fastplong), which is based on `fastp` with much optimization specified for long-reads FASTQ data.
+***
+
 ```
 #!/bin/bash
 #SBATCH -J fastplong 
@@ -73,7 +76,10 @@ CTGTCTCTTATA
 ```
 minimap2 -t 4 -d GCF_002994745.2_RchiOBHm-V2_genomic.fna.mmi  GCF_002994745.2_RchiOBHm-V2_genomic.fna
 ```
+
 ### Run minimap2
+Minimap2 is a versatile sequence alignment program that aligns DNA or mRNA sequences against a large reference database. It is especially used for mapping long-reads, however it has also been useful in mapping short-reads (someone did it for class project.
+***
 ```
 #!/bin/bash
 #SBATCH -J minimap2
@@ -162,6 +168,9 @@ cut -f 4,5,9 disease_resistance.gff > disease_resistance.bed
 bcftools query -f '%CHROM\t%POS\t%END\n' Trytrimmed_ERR11512316.vcf > Trytrimmed_ERR11512316.bed
 ```
 ### `Bedtools` for generating the overlaps
+`Bedtools` used for testing the correlation between different sets of genomic features.
+***
+
 ```
 bedtools intersect -a Trytrimmed_ERR11512316.bed -b disease_resistance.bed -wa -wb > Trytrimmed_ERR11512316.overlap.bed
 ```
